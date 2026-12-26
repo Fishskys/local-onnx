@@ -1,0 +1,38 @@
+services:
+  embed:
+    build: .
+    image: local-onnx/server:0.1.0
+    restart: unless-stopped
+    mem_limit: ${MEMORY_LIMIT:-3g}
+    memswap_limit: ${MEMORY_LIMIT:-3g}
+    logging:
+      driver: json-file
+      options:
+        max-size: "50m"
+        max-file: "3"
+    env_file:
+      - .env
+    ports:
+      # 默认只监听本机回环（安全）。要给局域网其它机器用时，把 BIND_IP 设为 0.0.0.0。
+      - "${BIND_IP:-127.0.0.1}:${PORT:-8091}:8091"
+    volumes:
+      # 模型权重缓存和离线目录，容器重建不丢。
+      - "${EMBEDDING_MODELS_DIR:-./models}:/models"
+      # 模型清单（YAML）：每个模型可独立配置 backend/dimension 等。改完重启即生效，无需重建镜像。
+      - "${MODEL_CATALOG:-./models.yaml}:/srv/models.yaml:ro"
+    environment:
+      MODEL_CACHE_DIR: /models
+      # 模型清单来源：指向挂载进来的 YAML。启动/新增模型都从这里读。
+      MODELS_CONFIG: /srv/models.yaml
+      # glibc 调优：限制 malloc arena 数、及时归还内存，让"空闲卸载"后 RSS 真正回落。
+      MALLOC_ARENA_MAX: "2"
+      MALLOC_TRIM_THRESHOLD_: "65536"
+      MALLOC_MMAP_THRESHOLD_: "131072"
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://huggingface.co}
+      HF_HUB_DISABLE_XET: "1"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0) if urllib.request.urlopen('http://localhost:8091/health', timeout=5).status==200 else sys.exit(1)\""]
+      interval: 15s
+      timeout: 10s
+      retries: 30
+      start_period: 40s

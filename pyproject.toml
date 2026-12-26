@@ -1,0 +1,31 @@
+[project]
+name = "local-onnx"
+version = "0.1.0"
+license = "MIT"
+description = "Local CPU ONNX embeddings and reranking service"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "numpy==2.5.5",
+    "tokenizers==0.23.3",
+    "huggingface-hub==1.33.0",
+    "fastapi==0.115.6",
+    "uvicorn==0.34.0",
+    "pydantic==2.10.4",
+    "pillow>=10.0",
+    "transformers==5.22.1",
+    "onnxruntime==1.32.0",
+    "pyyaml>=6.0",
+]
+
+[dependency-groups]
+dev = ["httpx==0.28.1", "pytest>=8", "ruff>=0.11"]
+eval = ["pandas", "pyarrow", "requests", "scipy", "scikit-learn"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+
+[tool.ruff.lint]
+select = ["E9", "F"]

@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!pyproject.toml
+!uv.lock
+!server.py
+!catalog.py
+!models.yaml
+!shared.py
+!backends/
+!backends/*.py
+!backends/adapters/
+!backends/adapters/*.py
+backends/adapters/__pycache__/
+backends/__pycache__/

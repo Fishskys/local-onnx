@@ -1,0 +1,48 @@
+# local-onnx: 每项必填 id、type、backend: onnx 和 model_file。
+# embedding 还需 dimension。普通文本模型从 dir 或 repo_id 加载；repo_id 默认与 id 相同。
+# query_prefix 和 doc_prefix 分别用于 query 和 document；不指定角色则不加前缀。
+# idle_ttl_seconds 省略时继承全局值，设为 0 则固定驻留。
+# 配置说明见 docs/configuration.md。
+models:
+  - id: BAAI/bge-small-zh-v1.5
+    type: embedding
+    backend: onnx
+    repo_id: Qdrant/bge-small-zh-v1.5
+    model_file: model_optimized.onnx
+    pooling: cls
+    dimension: 512
+
+  - id: embeddinggemma-2
+    type: embedding
+    backend: onnx
+    adapter: eg2
+    pooling: mean
+    dir: /models/embeddinggemma-2
+    model_file: onnx/model_q4.onnx
+    vision_model: onnx/vision_encoder_q4.onnx
+    audio_model: onnx/audio_encoder_q4.onnx
+    enable_vision: true
+    enable_audio: true
+    dimension: 512
+    query_prefix: "task: search result | query: "
+    doc_prefix: "title: {title} | text: "
+    batch_size: 8
+    long_threshold: 128
+    max_seq_tokens: 4096
+    max_tokens_per_forward: 8192
+
+  # —— 精排（rerank）——
+  # 所有 /v1/rerank 调用必须显式传 model。
+  # hs-rerank-1：Hindsight 多语交叉编码器，8 语（含中英），8192 token 上下文，MIT。
+  #   114M 参数但每次前向仅跑 ~15M（98M 是词嵌入表），int8 ONNX，CPU 友好。
+  - id: hindsight-ai/hs-rerank-1
+    type: rerank
+    backend: onnx
+    model_file: onnx/model.onnx
+    batch_size: 8
+
+  - id: temsa/mmarco-mMiniLMv2-L12-H384-v1-onnx-cpu-qint8
+    type: rerank
+    backend: onnx
+    model_file: model.onnx
+    batch_size: 4
